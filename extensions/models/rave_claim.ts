@@ -46,6 +46,7 @@ function nowISO(): string {
 // Model
 // ---------------------------------------------------------------------------
 
+/** The `@mellens/rave/claim` model: a reliability claim, mirrored from its YAML in `rave/claims/`, with its lifecycle state. */
 export const model = {
   type: "@mellens/rave/claim",
   version: "2026.03.22.1",

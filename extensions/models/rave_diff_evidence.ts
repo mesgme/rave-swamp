@@ -38,6 +38,7 @@ function isGuarded(path: string, globs: string[]): boolean {
 // Pure classification — exported for unit testing.
 // ---------------------------------------------------------------------------
 
+/** How a pull request's changed files were classified, and why it failed if it did. */
 export interface ClassifyResult {
   outcome: "pass" | "fail" | "inconclusive";
   guardedChanged: string[];
@@ -46,6 +47,11 @@ export interface ClassifyResult {
   remediation: string | null;
 }
 
+/**
+ * Splits changed paths into guarded (matching `guardedGlobs`) and the rest.
+ * The outcome is pass when no guarded path changed, inconclusive when only
+ * guarded paths changed, and fail when one change mixes both.
+ */
 export function classifyPaths(
   paths: string[],
   guardedGlobs: string[],
@@ -100,6 +106,7 @@ export function classifyPaths(
 // Model
 // ---------------------------------------------------------------------------
 
+/** The `@mellens/rave/diff-evidence` model: tamper evidence from a pull request's changed files, using {@link classifyPaths}. */
 export const model = {
   type: "@mellens/rave/diff-evidence",
   version: "2026.04.29.1",

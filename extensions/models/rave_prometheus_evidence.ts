@@ -82,6 +82,7 @@ function buildSummary(
   return `${shortQuery}: ${valueStr} (${outcome})`;
 }
 
+/** The `@mellens/rave/prometheus-evidence` model: runs a PromQL instant query and records the value, optionally against a threshold. */
 export const model = {
   type: "@mellens/rave/prometheus-evidence",
   version: "2026.03.21.1",
@@ -99,7 +100,9 @@ export const model = {
       description:
         "Execute a PromQL instant query and record the outcome against an optional threshold",
       arguments: z.object({
-        prometheusToken: z.string(),
+        prometheusToken: z.string().meta({ sensitive: true }).describe(
+          "Bearer token for the Prometheus API; pass it from a vault: ${{ vault.get(<vault>, <key>) }}",
+        ),
       }),
       execute: async (args, context) => {
         const { baseUrl, query, threshold, operator, unit } =

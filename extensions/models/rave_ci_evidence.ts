@@ -31,6 +31,7 @@ function conclusionToOutcome(
   return "inconclusive";
 }
 
+/** The `@mellens/rave/ci-evidence` model: records the latest GitHub Actions run (or one job) for a workflow as evidence for a claim. */
 export const model = {
   type: "@mellens/rave/ci-evidence",
   version: "2026.11.23.1",
@@ -69,7 +70,9 @@ export const model = {
       description:
         "Fetch the latest GitHub Actions workflow run (or specific job) and record the outcome",
       arguments: z.object({
-        githubToken: z.string(),
+        githubToken: z.string().meta({ sensitive: true }).describe(
+          "GitHub token used to read Actions runs; pass it from a vault: ${{ vault.get(<vault>, <key>) }}",
+        ),
       }),
       execute: async (args, context) => {
         const { repo, workflowName, branch, jobName } = context.globalArgs;

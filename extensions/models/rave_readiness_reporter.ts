@@ -249,6 +249,7 @@ function evaluateNode(
 // Model
 // ---------------------------------------------------------------------------
 
+/** The `@mellens/rave/readiness-reporter` model: combines claim confidence and falsifier results into a readiness assessment for a scope. */
 export const model = {
   type: "@mellens/rave/readiness-reporter",
   version: "2026.05.07.1",

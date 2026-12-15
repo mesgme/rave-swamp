@@ -105,6 +105,7 @@ function computeScore(
   return c0 * fAvg * qAvg * decayFactor;
 }
 
+/** The `@mellens/rave/confidence-engine` model: computes a claim's confidence from its evidence, decaying it exponentially as the evidence ages. */
 export const model = {
   type: "@mellens/rave/confidence-engine",
   version: "2026.03.21.1",

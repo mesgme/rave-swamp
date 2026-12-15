@@ -66,6 +66,7 @@ function parseISO8601Duration(duration: string): number {
 //   $.array[0].field          array index
 // ---------------------------------------------------------------------------
 
+/** Reads `path` (a small JSONPath subset: `$.a.b`, `$.list[0].x`, `$.list[*].x`) from `data`. */
 export function extractJsonPath(data: unknown, path: string): unknown {
   if (!path.startsWith("$")) {
     throw new Error(`JSONPath must start with $: ${path}`);
@@ -113,8 +114,10 @@ function flatten(value: unknown): unknown[] {
 // Condition evaluators
 // ---------------------------------------------------------------------------
 
+/** One piece of evidence a falsifier condition is evaluated against. */
 export type EvidenceItem = z.infer<typeof EvidenceInputSchema>;
 
+/** Whether a condition fired, whether it could not be checked, and why. */
 export interface ConditionResult {
   triggered: boolean;
   unverified?: boolean;
@@ -425,6 +428,7 @@ function evaluateComposite(
   throw new Error(`Unknown composite operator: ${operator}`);
 }
 
+/** Evaluates one condition of the given type (threshold, boolean, regex, absence, staleness or composite) against the evidence. */
 export function dispatchEvaluator(
   type: string,
   params: Record<string, unknown>,
@@ -453,6 +457,7 @@ export function dispatchEvaluator(
 // Model
 // ---------------------------------------------------------------------------
 
+/** The `@mellens/rave/falsifier-engine` model: evaluates a claim's falsifier conditions against its evidence and records whether the claim is contradicted. */
 export const model = {
   type: "@mellens/rave/falsifier-engine",
   version: "2026.11.23.1",

@@ -58,6 +58,7 @@ const ResultSchema = z.object({
 // Model
 // ---------------------------------------------------------------------------
 
+/** The `@mellens/rave/service-descriptor` model: a service's ownership, dependencies and SLOs, which claims read through falsifier JSONPath. */
 export const model = {
   type: "@mellens/rave/service-descriptor",
   version: "2026.06.24.1",

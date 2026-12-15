@@ -68,6 +68,7 @@ function isTruthy(value: unknown): boolean {
 // Model
 // ---------------------------------------------------------------------------
 
+/** The `@mellens/rave/github-api-evidence` model: calls a GitHub REST endpoint and records whether a field in the answer shows the claim holds. */
 export const model = {
   type: "@mellens/rave/github-api-evidence",
   version: "2026.03.22.1",
@@ -84,7 +85,9 @@ export const model = {
     gather: {
       description: "Call a GitHub REST API endpoint and record the outcome",
       arguments: z.object({
-        githubToken: z.string(),
+        githubToken: z.string().meta({ sensitive: true }).describe(
+          "GitHub token used to call the REST API; pass it from a vault: ${{ vault.get(<vault>, <key>) }}",
+        ),
       }),
       execute: async (args, context) => {
         const { repo, endpoint, evidenceId, successField } = context.globalArgs;
