@@ -35,6 +35,8 @@ async function writeClaim(
   data: Record<string, unknown>,
 ): Promise<void> {
   const text = YAML.stringify(data, { lineWidth: 0 });
+  // A new repository has no rave/claims/ yet; create it on the first claim.
+  await Deno.mkdir(path.slice(0, path.lastIndexOf("/")), { recursive: true });
   await Deno.writeTextFile(path, text);
 }
 
