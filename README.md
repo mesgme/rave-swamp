@@ -184,7 +184,37 @@ Readiness is the gate AI agents check before proceeding with deployments, releas
 
 ## Usage
 
-See [USAGE.md](USAGE.md) for full operational instructions — creating claims, gathering evidence, computing confidence, evaluating falsifiers.
+### Use RAVE in your own swamp repository
+
+Pull the extension into any swamp repository, create a claim, and attach evidence to it:
+
+```sh
+swamp extension pull @mellens/rave
+swamp behavior create @mellens/rave/claim claim-main-protected \
+  --global-arg claimId=claim-main-protected
+swamp behavior run claim-main-protected create \
+  --input statement="The main branch requires a pull request before any commit can be merged." \
+  --input owner=platform-team --input category=governance \
+  --input scopeType=repository --input scopeTarget=your-org/your-repo
+```
+
+The claim is written to `rave/claims/claim-main-protected.yaml` as a draft, so it can be reviewed and committed like any other file.
+
+Evidence models that call GitHub or Prometheus take a token. Keep it in a vault (`swamp vault put` prompts for the value) and pass it as a vault expression, never as plain text:
+
+```sh
+swamp vault create local_encryption rave-credentials
+swamp vault put rave-credentials GITHUB_TOKEN
+swamp behavior create @mellens/rave/ci-evidence evidence-ci-main \
+  --global-arg evidenceId=evidence-ci-main \
+  --global-arg repo=your-org/your-repo --global-arg workflowName=CI
+swamp behavior run evidence-ci-main gather \
+  --input 'githubToken=${{ vault.get(rave-credentials, GITHUB_TOKEN) }}'
+```
+
+### Working in this repository
+
+See [USAGE.md](USAGE.md) in the repository for the full operational instructions used here: creating claims, gathering evidence, computing confidence, evaluating falsifiers.
 
 ---
 
@@ -192,15 +222,24 @@ See [USAGE.md](USAGE.md) for full operational instructions — creating claims, 
 
 | Model type | Purpose |
 |---|---|
-| `rave/claim` | CRUD for claim YAML files |
-| `rave/confidence-engine` | Compute and track confidence scores |
-| `rave/ci-evidence` | Gather evidence from GitHub Actions |
-| `rave/github-api-evidence` | Gather evidence from GitHub REST API |
-| `rave/prometheus-evidence` | Gather evidence from Prometheus / Thanos |
-| `rave/falsifier-engine` | Evaluate falsifier conditions |
+| `@mellens/rave/claim` | Create a claim and move it through its lifecycle (activate, retire, contradict, annotate) |
+| `@mellens/rave/confidence-engine` | Compute and track confidence scores |
+| `@mellens/rave/ci-evidence` | Gather evidence from GitHub Actions |
+| `@mellens/rave/github-api-evidence` | Gather evidence from GitHub REST API |
+| `@mellens/rave/prometheus-evidence` | Gather evidence from Prometheus / Thanos |
+| `@mellens/rave/diff-evidence` | Tamper evidence: does a pull request mix spec and application changes |
+| `@mellens/rave/falsifier-engine` | Evaluate falsifier conditions |
+| `@mellens/rave/readiness-reporter` | Combine confidence and falsifiers into a readiness assessment |
+| `@mellens/rave/service-descriptor` | Record a service's ownership, dependencies and SLOs |
 
 ---
 
 ## Spec
 
 RAVE is defined by the [RAVE specification v0.1](https://github.com/mesgme/rave-spec/blob/main/spec/rave-spec-v0.1.md) in the sibling `rave-spec` repository.
+
+---
+
+## License
+
+MIT; see [LICENSE](LICENSE).
