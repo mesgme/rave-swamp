@@ -20,8 +20,20 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
       - name: Scan for secrets
         run: |
-          "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-opts=HEAD --report-format=json --report-path=- . |
-            jq -c '.[] | {rule: .RuleID, file: .File, line: .StartLine, commit: .Commit}'
+          set -o pipefail
+          diagnostics=$(mktemp "$RUNNER_TEMP/gitleaks-diagnostics.XXXXXX")
+          trap 'rm -f "$diagnostics"' EXIT
+          if "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-level=error --log-opts=HEAD --report-format=json --report-path=- . 2>"$diagnostics" |
+            jq -c '(. // [])[] | {rule: .RuleID, file: .File, line: .StartLine, commit: .Commit}' 2>>"$diagnostics"; then
+            scan_status=0
+          else
+            scan_status=$?
+          fi
+          if [ -s "$diagnostics" ]; then
+            echo "Secret scan reported an error; diagnostics are withheld." >&2
+            exit 1
+          fi
+          exit "$scan_status"
 
   cve-scan:
     runs-on: ubuntu-latest
@@ -132,17 +144,15 @@ jobs:
       - name: Install Deno
         uses: ./.github/actions/setup-deno
       - name: Dashboard tests
+        env:
+          TMPDIR: ${{ runner.temp }}
         run: deno task dashboard:test
 
   actions-sha-pinned:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+      - name: Install Deno
+        uses: ./.github/actions/setup-deno
       - name: Check external actions are pinned to commit SHAs
-        run: |
-          # Check workflow and local composite-action steps, with or without a leading dash.
-          if grep -rPn --include='*.yml' --include='*.yaml' '^\s*(?:-\s*)?uses:\s*["\x27]?+(?!\./)(?![^\s#"\x27]+@[0-9a-f]{40}(?:[\s#"\x27]|$))[^\s#"\x27]+' .github/workflows .github/actions; then
-            echo "ERROR: found action reference with a mutable tag — pin all external actions to a full commit SHA (see claim-actions-sha-pinned-001)" >&2
-            exit 1
-          fi
-          echo "All external action references are SHA-pinned."
+        run: deno run --allow-read bin/rave-actions-pin-check.ts
