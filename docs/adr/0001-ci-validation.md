@@ -6,14 +6,14 @@ Proposed.
 
 ## Context
 
-The diff-evidence model treated a failed Git command as an empty diff. The dependency scanner sent npm versions inside the package object, where OSV ignores them, and treated an unreadable lockfile as clean. CI also executed a downloaded Swamp installer and OSV scanner without verifying them.
+The diff-evidence model treated a failed Git command as an empty diff. The dependency scanner sent npm versions inside the package object, where OSV ignores them, and treated an unreadable lockfile as clean. CI also executed a downloaded Swamp installer, OSV scanner and Deno and Gitleaks binaries without verifying them.
 
 ## Decision
 
-Treat a failed Git diff as inconclusive. Query OSV with each npm version in its documented field, and fail the dependency scan when the lockfile or OSV response is missing, malformed, or incomplete. Run that scanner in CI instead of downloading a separate scanner. Download a fixed Swamp release and verify its pinned SHA-256 before execution.
+Treat a failed Git diff as inconclusive. Query OSV with each npm version in its documented field, and fail the dependency scan when the lockfile or OSV response is missing, malformed, or incomplete. Run that scanner in CI instead of downloading a separate scanner. Download fixed Swamp, Deno and Gitleaks releases and verify their pinned SHA-256 values before extraction or execution. Run Gitleaks on the history reachable from the checked-out commit and show only the rule, file, line and commit for each finding.
 
 ## Consequences
 
 An unavailable OSV service or a paginated response fails the scan rather than claiming the dependencies are clean. The scan covers npm packages recorded in `deno.lock`; it does not cover JSR or packages absent from the lockfile. OSV batch responses provide advisory IDs, not severity or fix details. Updating Swamp requires checking and changing the version and digest together in both workflows.
 
-The existing pinned Deno and Gitleaks Actions also install binaries without verifying a digest. Their replacement is a separate pending decision; this change alone does not make the whole CI supply chain verified.
+The secret scan now checks all history reachable from the checked-out commit instead of limiting pull requests to their changed commits. Old findings can therefore block a build. Gitleaks redacts its JSON report, but some matches can contain other sensitive values, so CI filters out the match and secret fields rather than printing them. It does not post pull-request comments, create a job summary or upload the SARIF artifact produced by the former action. Updating Deno or Gitleaks requires checking the release version and digest together. These checks do not verify every part of the CI supply chain.

@@ -1,0 +1,12 @@
+name: Install verified Deno
+description: Install the pinned Linux x64 Deno release after verifying its SHA-256.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        curl -fsSL --proto '=https' --tlsv1.2 https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-unknown-linux-gnu.zip -o "$RUNNER_TEMP/deno.zip"
+        echo '96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909  '"$RUNNER_TEMP/deno.zip" | sha256sum --check --status
+        mkdir -p "$RUNNER_TEMP/deno-bin"
+        unzip -q "$RUNNER_TEMP/deno.zip" -d "$RUNNER_TEMP/deno-bin"
+        echo "$RUNNER_TEMP/deno-bin" >> "$GITHUB_PATH"

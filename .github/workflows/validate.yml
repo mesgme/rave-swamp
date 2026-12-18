@@ -13,20 +13,22 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
         with:
           fetch-depth: 0
+      - name: Install Gitleaks
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  '"$RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
       - name: Scan for secrets
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-opts=HEAD --report-format=json --report-path=- . |
+            jq -c '.[] | {rule: .RuleID, file: .File, line: .StartLine, commit: .Commit}'
 
   cve-scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install Deno
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282  # v2.0.4
-        with:
-          deno-version: v2.x
+        uses: ./.github/actions/setup-deno
       - name: Scan dependencies for CVEs
         run: deno task cve-scan
 
@@ -61,9 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install Deno
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282  # v2.0.4
-        with:
-          deno-version: v2.x
+        uses: ./.github/actions/setup-deno
       - name: Verify lock file is current
         run: |
           deno cache extensions/models/*.ts
@@ -90,9 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install Deno
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282  # v2.0.4
-        with:
-          deno-version: v2.x
+        uses: ./.github/actions/setup-deno
       - name: TypeScript compile check
         run: deno check extensions/models/*.ts
 
@@ -101,9 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install Deno
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282  # v2.0.4
-        with:
-          deno-version: v2.x
+        uses: ./.github/actions/setup-deno
       - name: Lint extension models
         run: deno lint extensions/models/*.ts
 
@@ -112,9 +108,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install Deno
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282  # v2.0.4
-        with:
-          deno-version: v2.x
+        uses: ./.github/actions/setup-deno
       - name: Unit tests
         env:
           TMPDIR: ${{ runner.temp }}
@@ -125,9 +119,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install Deno
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282  # v2.0.4
-        with:
-          deno-version: v2.x
+        uses: ./.github/actions/setup-deno
       - name: Code coverage
         env:
           TMPDIR: ${{ runner.temp }}
@@ -138,9 +130,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install Deno
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282  # v2.0.4
-        with:
-          deno-version: v2.x
+        uses: ./.github/actions/setup-deno
       - name: Dashboard tests
         run: deno task dashboard:test
 
@@ -150,8 +140,8 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Check external actions are pinned to commit SHAs
         run: |
-          # Match any uses: line whose ref is not a 40-char hex SHA
-          if grep -rP '^\s+uses:\s+\S+@(?![0-9a-f]{40}\b)' .github/workflows/*.yml; then
+          # Check workflow and local composite-action steps, with or without a leading dash.
+          if grep -rPn --include='*.yml' --include='*.yaml' '^\s*(?:-\s*)?uses:\s*["\x27]?+(?!\./)(?![^\s#"\x27]+@[0-9a-f]{40}(?:[\s#"\x27]|$))[^\s#"\x27]+' .github/workflows .github/actions; then
             echo "ERROR: found action reference with a mutable tag — pin all external actions to a full commit SHA (see claim-actions-sha-pinned-001)" >&2
             exit 1
           fi

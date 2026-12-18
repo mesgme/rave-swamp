@@ -190,7 +190,7 @@ See [USAGE.md](USAGE.md) for full operational instructions — creating claims, 
 
 Run `deno task cve-scan` to check the exact npm versions in `deno.lock` against OSV. The scan needs access to `api.osv.dev` and fails if the lockfile cannot be read, OSV cannot answer, or the response is incomplete. It checks npm dependencies in the lockfile, not JSR packages or dependencies absent from that file. OSV's batch response identifies advisories but does not provide severity or fixed-version details.
 
-The diff-evidence model reports an inconclusive result if Git cannot produce the diff; an empty successful diff remains a pass. CI installs its Swamp release only after checking its pinned SHA-256. See [the validation decision](docs/adr/0001-ci-validation.md) for the limits of these checks.
+The diff-evidence model reports an inconclusive result if Git cannot produce the diff; an empty successful diff remains a pass. CI checks the pinned SHA-256 of its Swamp, Deno and Gitleaks releases before using them. Its Gitleaks scan checks the history reachable from the checked-out commit and reports only each finding's rule, file, line and commit; it no longer posts PR comments or uploads a SARIF artifact. See [the validation decision](docs/adr/0001-ci-validation.md) for the limits of these checks.
 
 ---
 
