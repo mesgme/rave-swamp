@@ -139,6 +139,9 @@ export const model = {
             stderr: "piped",
           });
           const output = await cmd.output();
+          if (!output.success) {
+            throw new Error(`git diff exited with status ${output.code}`);
+          }
           diffOutput = new TextDecoder().decode(output.stdout);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);

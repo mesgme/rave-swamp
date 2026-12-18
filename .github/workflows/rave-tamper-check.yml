@@ -61,10 +61,11 @@ jobs:
           fi
 
       - name: Install swamp
-        run: curl -fsSL swamp.club/install.sh | sh
-
-      - name: Add swamp to PATH
-        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 https://github.com/swamp-club/swamp/releases/download/v20261217.162408.0-sha.120cbcbc/swamp-linux-x86_64 -o "$RUNNER_TEMP/swamp"
+          echo 'bb0e2670f4c2d1f223fc9885ba887bee17c894469f195b52d70645b63b293873  '"$RUNNER_TEMP/swamp" | sha256sum --check --status
+          chmod 755 "$RUNNER_TEMP/swamp"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
       - uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282  # v2.0.4
         with:

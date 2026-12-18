@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { classifyPaths } from "./rave_diff_evidence.ts";
+import { createModelTestContext } from "@systeminit/swamp-testing";
+import { classifyPaths, model } from "./rave_diff_evidence.ts";
 
 const GUARDED_GLOBS = [
   "rave/claims/**",
@@ -7,6 +8,32 @@ const GUARDED_GLOBS = [
   "workflows/workflow-*.yaml",
   "extensions/models/rave_*.ts",
 ];
+
+Deno.test("diff evidence: a failed git diff is inconclusive", async () => {
+  const originalOutput = Deno.Command.prototype.output;
+  Deno.Command.prototype.output = () =>
+    Promise.resolve({
+      success: false,
+      code: 128,
+      signal: null,
+      stdout: new Uint8Array(),
+      stderr: new TextEncoder().encode("fatal: not a git repository"),
+    });
+  try {
+    const { context, getWrittenResources } = createModelTestContext({
+      globalArgs: {
+        evidenceId: "evidence-diff-test-001",
+        guardedGlobs: GUARDED_GLOBS.join(","),
+      },
+      methodName: "gather",
+    });
+    await model.methods.gather.execute({}, context);
+    const [result] = getWrittenResources();
+    assertEquals(result.data.outcome, "inconclusive");
+  } finally {
+    Deno.Command.prototype.output = originalOutput;
+  }
+});
 
 Deno.test("classifyPaths: no changes → pass", () => {
   const result = classifyPaths([], GUARDED_GLOBS);

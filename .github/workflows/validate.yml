@@ -28,35 +28,18 @@ jobs:
         with:
           deno-version: v2.x
       - name: Scan dependencies for CVEs
-        run: |
-          python3 - <<'PYEOF'
-          import json
-          with open('deno.lock') as f:
-            lock = json.load(f)
-          pkgs = []
-          for key in lock.get('npm', {}):
-            at = key.rfind('@')
-            name, version = key[:at], key[at + 1:]
-            pkgs.append({'package': {'name': name, 'version': version, 'ecosystem': 'npm'}})
-          manifest = {'results': [{'packages': pkgs}]}
-          with open('/tmp/osv-scan.json', 'w') as f:
-            json.dump(manifest, f)
-          print('Scanning npm packages:', [p['package']['name'] + '@' + p['package']['version'] for p in pkgs])
-          PYEOF
-
-          curl -fsSL https://github.com/google/osv-scanner/releases/download/v2.3.5/osv-scanner_linux_amd64 \
-            -o /usr/local/bin/osv-scanner
-          chmod +x /usr/local/bin/osv-scanner
-          osv-scanner scan -L osv-scanner:/tmp/osv-scan.json
+        run: deno task cve-scan
 
   swamp-models:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install swamp
-        run: curl -fsSL swamp.club/install.sh | sh
-      - name: Add swamp to PATH
-        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 https://github.com/swamp-club/swamp/releases/download/v20261217.162408.0-sha.120cbcbc/swamp-linux-x86_64 -o "$RUNNER_TEMP/swamp"
+          echo 'bb0e2670f4c2d1f223fc9885ba887bee17c894469f195b52d70645b63b293873  '"$RUNNER_TEMP/swamp" | sha256sum --check --status
+          chmod 755 "$RUNNER_TEMP/swamp"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Validate extension models
         run: swamp model validate --json
 
@@ -65,9 +48,11 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
       - name: Install swamp
-        run: curl -fsSL swamp.club/install.sh | sh
-      - name: Add swamp to PATH
-        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 https://github.com/swamp-club/swamp/releases/download/v20261217.162408.0-sha.120cbcbc/swamp-linux-x86_64 -o "$RUNNER_TEMP/swamp"
+          echo 'bb0e2670f4c2d1f223fc9885ba887bee17c894469f195b52d70645b63b293873  '"$RUNNER_TEMP/swamp" | sha256sum --check --status
+          chmod 755 "$RUNNER_TEMP/swamp"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Validate workflows
         run: swamp workflow validate --json
 
@@ -131,7 +116,9 @@ jobs:
         with:
           deno-version: v2.x
       - name: Unit tests
-        run: deno test extensions/models/
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: deno test --allow-read --allow-write="$RUNNER_TEMP" --allow-env=LOG_TOKENS,LOG_STREAM extensions/models/
 
   coverage:
     runs-on: ubuntu-latest
@@ -142,7 +129,9 @@ jobs:
         with:
           deno-version: v2.x
       - name: Code coverage
-        run: deno test --coverage=cov_profile extensions/models/ && (deno coverage cov_profile --detailed || true)
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: deno test --allow-read --allow-write="$RUNNER_TEMP,cov_profile" --allow-env=LOG_TOKENS,LOG_STREAM --coverage=cov_profile extensions/models/ && (deno coverage cov_profile --detailed || true)
 
   dashboard-tests:
     runs-on: ubuntu-latest

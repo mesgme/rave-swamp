@@ -186,6 +186,12 @@ Readiness is the gate AI agents check before proceeding with deployments, releas
 
 See [USAGE.md](USAGE.md) for full operational instructions — creating claims, gathering evidence, computing confidence, evaluating falsifiers.
 
+### Check dependencies and evidence
+
+Run `deno task cve-scan` to check the exact npm versions in `deno.lock` against OSV. The scan needs access to `api.osv.dev` and fails if the lockfile cannot be read, OSV cannot answer, or the response is incomplete. It checks npm dependencies in the lockfile, not JSR packages or dependencies absent from that file. OSV's batch response identifies advisories but does not provide severity or fixed-version details.
+
+The diff-evidence model reports an inconclusive result if Git cannot produce the diff; an empty successful diff remains a pass. CI installs its Swamp release only after checking its pinned SHA-256. See [the validation decision](docs/adr/0001-ci-validation.md) for the limits of these checks.
+
 ---
 
 ## Model Types
